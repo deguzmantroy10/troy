@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>2025 Operations Team Schedule Monitoring</title>
+  <link href="https://fonts.googleapis.com/css?family=Roboto:400,500&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Roboto', Arial, sans-serif;
+      background: #f4f8fb;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 1100px;
+      margin: 40px auto 0;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 16px #0001;
+      padding: 32px 24px 24px 24px;
+    }
+    h1 {
+      text-align: center;
+      color: #1656b7;
+      margin-top: 0;
+    }
+    .toolbar {
+      text-align: right;
+      margin-bottom: 20px;
+    }
+    .toolbar button, .toolbar input[type="file"] {
+      background: #1656b7;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 18px;
+      font-size: 16px;
+      margin-left: 7px;
+      cursor: pointer;
+      transition: background .2s;
+    }
+    .toolbar button:hover, .toolbar input[type="file"]:hover {
+      background: #153e7b;
+    }
+    .toolbar input[type="file"] {
+      padding: 8px 0px;
+      background: transparent;
+      color: #1656b7;
+      cursor: pointer;
+      border: none;
+      font-size: 16px;
+      margin-left: 0;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      background: #f9fbfd;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 1px 4px #0001;
+    }
+    th, td {
+      padding: 7px 10px;
+      border-bottom: 1px solid #e5e9f2;
+      text-align: center;
+      min-width: 80px;
+    }
+    th {
+      background: #e5f1ff;
+      font-weight: 500;
+      color: #1656b7;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+    tr:last-child td {
+      border-bottom: none;
+    }
+    tr:hover {
+      background: #f1f7ff;
+    }
+    td.editable {
+      background: #fffbe6;
+      cursor: pointer;
+    }
+    td.editable:focus {
+      outline: 2px solid #1656b7;
+      background: #ffeec2;
+    }
+    @media (max-width: 900px) {
+      table, thead, tbody, th, td, tr {
+        display: block;
+      }
+      thead tr {
+        display: none;
+      }
+      td {
+        border: none;
+        border-bottom: 1px solid #e5e9f2;
+        position: relative;
+        padding-left: 50%;
+        min-width: unset;
+      }
+      td:before {
+        content: attr(data-label);
+        position: absolute;
+        left: 8px;
+        top: 7px;
+        font-weight: bold;
+        color: #1656b7;
+        font-size: 13px;
+      }
+    }
+    .info {
+      color: #666;
+      font-size: 14px;
+      margin-bottom: 16px;
+      margin-top: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>2025 Operations Team Schedule Monitoring</h1>
+    <p class="info">Collaborative schedule for September 2025. Click any yellow cell to edit. Changes autosave in your browser. Download or upload CSV to share.</p>
+    <div class="toolbar">
+      <button onclick="downloadCSV()">Download CSV</button>
+      <label style="background:#fff;color:#1656b7;border:1px solid #1656b7;padding:8px 18px;cursor:pointer;">
+        Upload CSV <input type="file" id="csvFileInput" accept=".csv" style="display:none;">
+      </label>
+      <button onclick="resetTable()">Reset to Default</button>
+    </div>
+    <div id="table-container"></div>
+  </div>
+  <script>
+    // Default schedule data
+    const defaultData = [
+      ["Auditor", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "WAHO", "SITE VISIT"],
+      ["Cath", "", "", "", "", "", "0", "0"],
+      ["JM", "", "", "", "", "", "0", "0"],
+      ["Taps", "WFA", "SITE VISIT", "WFA", "WFA", "WFA", "0", "1"],
+      ["Elmar", "WFA", "SITE VISIT", "WFA", "WFA", "WFA", "0", "1"],
+      ["Shaira", "WFA", "SITE VISIT", "WFA", "WFA", "WFA", "0", "1"],
+      ["Bryan", "WFA", "LEAVE", "WFA", "WFA", "", "0", "0"],
+      ["Troy", "WFA", "SITE VISIT", "WFA", "WAHO", "WFA", "1", "1"],
+      ["Dean", "WFA", "WFA", "WAHO", "WFA", "WFA", "1", "0"]
+    ];
+
+    // Try to load saved data, else use default
+    function getSavedData() {
+      try {
+        const saved = localStorage.getItem('schedule2025');
+        if (saved) return JSON.parse(saved);
+      } catch {}
+      return JSON.parse(JSON.stringify(defaultData));
+    }
+
+    function saveData(data) {
+      localStorage.setItem('schedule2025', JSON.stringify(data));
+    }
+
+    function renderTable(data) {
+      const container = document.getElementById('table-container');
+      let html = '<table><thead><tr>';
+      data[0].forEach(h => html += `<th>${h}</th>`);
+      html += '</tr></thead><tbody>';
+      for (let r = 1; r < data.length; r++) {
+        html += '<tr>';
+        for (let c = 0; c < data[0].length; c++) {
+          const val = data[r][c] ?? "";
+          html += `<td 
+            class="editable" 
+            tabindex="0" 
+            data-row="${r}" 
+            data-col="${c}" 
+            data-label="${data[0][c]}"
+            contenteditable="${c > 0 ? 'true' : 'false'}"
+            ${c === 0 ? 'style="background:#f0f7fc;font-weight:500;color:#1656b7;"' : ''}
+            >${val}</td>`;
+        }
+        html += '</tr>';
+      }
+      html += '</tbody></table>';
+      container.innerHTML = html;
+
+      // Add edit event listeners
+      document.querySelectorAll('td.editable[contenteditable="true"]').forEach(td => {
+        td.addEventListener('input', function (e) {
+          const row = parseInt(td.getAttribute('data-row'));
+          const col = parseInt(td.getAttribute('data-col'));
+          data[row][col] = td.innerText.trim();
+          saveData(data);
+        });
+      });
+    }
+
+    function downloadCSV() {
+      const data = getSavedData();
+      let csv = data.map(row => row.map(cell => `"${(cell ?? '').replace(/"/g,'""')}"`).join(',')).join('\r\n');
+      const blob = new Blob([csv], {type: 'text/csv'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = '2025_Operations_Team_Schedule.csv';
+      a.click();
+    }
+
+    document.getElementById('csvFileInput').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const lines = evt.target.result.split(/\r?\n/);
+          const rows = lines.map(line => {
+            // Handle CSV fields
+            const re = /("([^"]|"")*"|[^,]*)(,|$)/g;
+            const out = [];
+            let m; let lastIndex = 0;
+            while ((m = re.exec(line)) && m[0].length > 0) {
+              let val = m[1];
+              if (val.startsWith('"')) val = val.slice(1, -1).replace(/""/g, '"');
+              out.push(val);
+              lastIndex = re.lastIndex;
+            }
+            return out;
+          }).filter(row => row.length > 1);
+          // Validate: must have same columns as default
+          if (rows.length && rows[0].length === defaultData[0].length) {
+            saveData(rows);
+            renderTable(rows);
+          } else {
+            alert('Incorrect CSV format. Please use the same number of columns as the template.');
+          }
+        } catch {
+          alert('Error reading CSV file.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    function resetTable() {
+      if (confirm("Reset schedule to default? All changes will be lost.")) {
+        localStorage.removeItem('schedule2025');
+        renderTable(JSON.parse(JSON.stringify(defaultData)));
+      }
+    }
+
+    // Initialize
+    renderTable(getSavedData());
+  </script>
+</body>
+</html>
